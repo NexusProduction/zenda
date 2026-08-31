@@ -1578,14 +1578,51 @@ window.exportLedgerPDF = function(){
         }
       });
 
-            let y = doc.lastAutoTable.finalY + 26;
-      if(y > pageHeight - 130){
+                  const bal = totalIn - totalOut;
+      const boxW = pageWidth - M*2;
+      const cardH = 140;
+
+      let y = doc.lastAutoTable.finalY + 24;
+      if(y + cardH > pageHeight - 46){
         doc.addPage();
         const pn = doc.internal.getNumberOfPages();
         drawContinuationHeader(pn);
         drawFooter(pn);
-        y = 58;
+        y = 54;
       }
+
+      const cardTop = y;
+      doc.setDrawColor(228,229,235); doc.setLineWidth(0.75);
+      doc.roundedRect(M, cardTop, boxW, cardH, 8, 8, 'S');
+
+      let sy = cardTop + 24;
+      doc.setFont('helvetica','bold'); doc.setFontSize(7.5); doc.setTextColor(160,163,176);
+      doc.text('SUMMARY', M+16, sy);
+      sy += 20;
+
+      doc.setFont('helvetica','bold'); doc.setFontSize(9.5); doc.setTextColor(61,63,74);
+      doc.text('Total Cash In', M+16, sy);
+      doc.setTextColor(5,150,105);
+      doc.text(pdfMoney(totalIn), pageWidth-M-16, sy, { align:'right' });
+      sy += 22;
+
+      doc.setTextColor(61,63,74);
+      doc.text('Total Stock Out', M+16, sy);
+      doc.setTextColor(220,38,38);
+      doc.text(pdfMoney(totalOut), pageWidth-M-16, sy, { align:'right' });
+      sy += 18;
+
+      doc.setDrawColor(235,235,239); doc.setLineWidth(0.5);
+      doc.line(M+16, sy, pageWidth-M-16, sy);
+      sy += 24;
+
+      doc.setFillColor(bal>=0?236:254, bal>=0?253:242, bal>=0?245:242);
+      doc.roundedRect(M+12, sy-16, boxW-24, 30, 6, 6, 'F');
+      doc.setFont('helvetica','bold'); doc.setFontSize(10.5); doc.setTextColor(13,15,20);
+      doc.text('CURRENT BALANCE', M+24, sy+4);
+      doc.setFontSize(13);
+      doc.setTextColor(bal>=0?5:220, bal>=0?150:38, bal>=0?105:38);
+      doc.text(pdfMoney(bal), pageWidth-M-24, sy+4, { align:'right' });
 
       doc.save((curLedger.name || 'Ledger').replace(/[^a-z0-9]/gi,'_') + '_Zenda.pdf');
       
