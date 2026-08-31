@@ -1504,26 +1504,34 @@ window.exportLedgerPDF = function(){
       const pdfMoney = (n) => 'Rs. ' + Number(n||0).toLocaleString('en-IN', {maximumFractionDigits:0});
       const genDate = new Date().toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'});
 
-      function drawHeader(){
-        doc.setFont('helvetica','bold'); doc.setFontSize(16); doc.setTextColor(79,70,229);
-        doc.text(CU.companyName || 'Zenda', M, 40);
-        doc.setFont('helvetica','bold'); doc.setFontSize(9.5); doc.setTextColor(108,111,128);
-        doc.text('CASH LEDGER', pageWidth-M, 40, { align:'right' });
-        doc.setDrawColor(226,227,233); doc.setLineWidth(1);
-        doc.line(M, 50, pageWidth-M, 50);
+            function drawHeader(){
+        doc.setFont('helvetica','bold'); doc.setFontSize(14); doc.setTextColor(79,70,229);
+        doc.text(CU.companyName || 'Zenda', M, 36);
+        doc.setFont('helvetica','bold'); doc.setFontSize(7.5); doc.setTextColor(160,163,176);
+        doc.text('CASH LEDGER', pageWidth-M, 36, { align:'right' });
 
         doc.setFont('helvetica','bold'); doc.setFontSize(12.5); doc.setTextColor(13,15,20);
-        doc.text(curLedger.name, M, 66);
-        doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.setTextColor(108,111,128);
-        doc.text('Generated ' + genDate, pageWidth-M, 66, { align:'right' });
-        doc.setDrawColor(226,227,233); doc.setLineWidth(0.75);
-        doc.line(M, 76, pageWidth-M, 76);
+        doc.text(curLedger.name, M, 56);
+        doc.setFont('helvetica','normal'); doc.setFontSize(8.5); doc.setTextColor(130,133,146);
+        doc.text('Generated ' + genDate, pageWidth-M, 56, { align:'right' });
+
+        doc.setDrawColor(228,229,235); doc.setLineWidth(0.75);
+        doc.line(M, 68, pageWidth-M, 68);
       }
-      function drawFooter(){
-        doc.setDrawColor(226,227,233); doc.setLineWidth(0.75);
-        doc.line(M, pageHeight-38, pageWidth-M, pageHeight-38);
-        doc.setFont('helvetica','bold'); doc.setFontSize(7.5); doc.setTextColor(120,123,138);
-        doc.text('This is a computer-generated document — Zenda (zenda.site.je)', pageWidth/2, pageHeight-24, { align:'center' });
+      function drawContinuationHeader(pageNum){
+        doc.setFont('helvetica','bold'); doc.setFontSize(9); doc.setTextColor(60,63,74);
+        doc.text(curLedger.name, M, 28);
+        doc.setFont('helvetica','normal'); doc.setFontSize(7.5); doc.setTextColor(160,163,176);
+        doc.text('Page ' + pageNum, pageWidth-M, 28, { align:'right' });
+        doc.setDrawColor(235,235,239); doc.setLineWidth(0.5);
+        doc.line(M, 36, pageWidth-M, 36);
+      }
+      function drawFooter(pageNum){
+        doc.setDrawColor(235,235,239); doc.setLineWidth(0.5);
+        doc.line(M, pageHeight-34, pageWidth-M, pageHeight-34);
+        doc.setFont('helvetica','normal'); doc.setFontSize(7); doc.setTextColor(160,163,176);
+        doc.text('Zenda · zenda.site.je', M, pageHeight-20);
+        if(pageNum) doc.text('Page ' + pageNum, pageWidth-M, pageHeight-20, { align:'right' });
       }
 
       let totalIn = 0, totalOut = 0;
@@ -1535,9 +1543,9 @@ window.exportLedgerPDF = function(){
           isIn ? pdfMoney(amt) : '—', !isIn ? pdfMoney(amt) : '—', staffName(e.createdBy, e.createdByName) ];
       });
 
-      doc.autoTable({
-        startY: 92,
-        margin: { left:M, right:M, top:92, bottom:56 },
+            doc.autoTable({
+        startY: 82,
+        margin: { left:M, right:M, top:82, bottom:48 },
         head: [['Date','Particulars','Remarks','Cash In','Stock Out','Added By']],
         body: rows,
         theme: 'plain',
@@ -1558,41 +1566,26 @@ window.exportLedgerPDF = function(){
             doc.setLineWidth(0.5);
             doc.line(data.cell.x, data.cell.y + data.cell.height, data.cell.x + data.cell.width, data.cell.y + data.cell.height);
           }
+        },
+        didDrawPage: function(data){
+          if(data.pageNumber === 1){
+            drawHeader();
+          } else {
+            drawContinuationHeader(data.pageNumber);
+            data.settings.margin.top = 42;
+          }
+          drawFooter(data.pageNumber);
         }
       });
 
-      let y = doc.lastAutoTable.finalY + 26;
-      if(y > pageHeight - 130){ doc.addPage(); y = 88; }
-      const bal = totalIn - totalOut;
-      const boxW = pageWidth - M*2;
-
-      doc.setDrawColor(226,227,233); doc.setLineWidth(1);
-      doc.line(M, y, pageWidth-M, y);
-      y += 22;
-
-      doc.setFont('helvetica','bold'); doc.setFontSize(9.5); doc.setTextColor(61,63,74);
-      doc.text('TOTAL CASH IN', M, y);
-      doc.setTextColor(5,150,105); doc.text(pdfMoney(totalIn), pageWidth-M, y, { align:'right' });
-      y += 20;
-
-      doc.setTextColor(61,63,74); doc.text('TOTAL STOCK OUT', M, y);
-      doc.setTextColor(220,38,38); doc.text(pdfMoney(totalOut), pageWidth-M, y, { align:'right' });
-      y += 18;
-
-      doc.setDrawColor(226,227,233); doc.setLineWidth(0.75);
-      doc.line(M, y, pageWidth-M, y);
-      y += 20;
-
-      doc.setFillColor(238,242,255);
-      doc.roundedRect(M, y-16, boxW, 30, 6, 6, 'F');
-      doc.setFont('helvetica','bold'); doc.setFontSize(11); doc.setTextColor(13,15,20);
-      doc.text('CURRENT BALANCE', M+14, y+4);
-      doc.setFontSize(13);
-      doc.setTextColor(bal>=0?5:220, bal>=0?150:38, bal>=0?105:38);
-      doc.text(pdfMoney(bal), pageWidth-M-14, y+4, { align:'right' });
-
-      const pageCount = doc.internal.getNumberOfPages();
-      for(let p=1;p<=pageCount;p++){ doc.setPage(p); drawHeader(); drawFooter(); }
+            let y = doc.lastAutoTable.finalY + 26;
+      if(y > pageHeight - 130){
+        doc.addPage();
+        const pn = doc.internal.getNumberOfPages();
+        drawContinuationHeader(pn);
+        drawFooter(pn);
+        y = 58;
+      }
 
       doc.save((curLedger.name || 'Ledger').replace(/[^a-z0-9]/gi,'_') + '_Zenda.pdf');
       
